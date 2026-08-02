@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  permissions Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  avatar    String?
+  isActive  Boolean  @default(true)
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id])
+  theme     String   @default("system")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sales     Sale[]
+  rentals   Rental[]
+  auditLogs AuditLog[]
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Supplier {
+  id        String    @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  city      String?
+  country   String?   @default("Kenya")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id            String          @id @default(uuid())
+  name          String
+  description   String?         @db.Text
+  sku           String          @unique
+  barcode       String?
+  qrCode        String?
+  price         Decimal         @db.Decimal(10, 2)
+  costPrice     Decimal         @db.Decimal(10, 2) @default(0)
+  categoryId    String
+  category      Category        @relation(fields: [categoryId], references: [id])
+  supplierId    String?
+  supplier      Supplier?       @relation(fields: [supplierId], references: [id])
+  sizes         String?
+  colors        String?
+  brand         String?
+  images        String?         @db.Text
+  stockQty      Int             @default(0)
+  minStock      Int             @default(5)
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  saleItems     SaleItem[]
+  rentalItems   RentalItem[]
+  inventory     Inventory?
+  stockMovements StockMovement[]
+}
+
+model Customer {
+  id            String   @id @default(uuid())
+  name          String
+  email         String?
+  phone         String
+  address       String?
+  city          String?
+  dateOfBirth   DateTime?
+  loyaltyPoints Int      @default(0)
+  notes         String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  sales         Sale[]
+  rentals       Rental[]
+}
+
+model Sale {
+  id             String     @id @default(uuid())
+  invoiceNo      String     @unique
+  customerId     String?
+  customer       Customer?  @relation(fields: [customerId], references: [id])
+  userId         String
+  user           User       @relation(fields: [userId], references: [id])
+  totalAmount    Decimal    @db.Decimal(10, 2)
+  discount       Decimal    @db.Decimal(10, 2) @default(0)
+  tax            Decimal    @db.Decimal(10, 2) @default(0)
+  finalAmount    Decimal    @db.Decimal(10, 2)
+  status         String     @default("PENDING")
+  notes          String?    @db.Text
+  mpesaRequestId String?    @unique
+  mpesaStatus    String?    @default("PENDING")
+  mpesaPhone     String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  items          SaleItem[]
+  payments       Payment[]
+}
+
+model SaleItem {
+  id        String  @id @default(uuid())
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2)
+  total     Decimal @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+}
+
+model Rental {
+  id          String       @id @default(uuid())
+  invoiceNo   String       @unique
+  customerId  String
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  startDate   DateTime
+  endDate     DateTime
+  returnDate  DateTime?
+  deposit     Decimal      @db.Decimal(10, 2)
+  totalAmount Decimal      @db.Decimal(10, 2)
+  lateFee     Decimal      @db.Decimal(10, 2) @default(0)
+  damageFee   Decimal      @db.Decimal(10, 2) @default(0)
+  status      String       @default("ACTIVE")
+  notes       String?      @db.Text
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  items       RentalItem[]
+  payments    Payment[]
+}
+
+model RentalItem {
+  id        String  @id @default(uuid())
+  rentalId  String
+  rental    Rental  @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2)
+  total     Decimal @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  saleId      String?
+  sale        Sale?    @relation(fields: [saleId], references: [id])
+  rentalId    String?
+  rental      Rental?  @relation(fields: [rentalId], references: [id])
+  amount      Decimal  @db.Decimal(10, 2)
+  method      String
+  referenceNo String?
+  createdAt   DateTime @default(now())
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  description String
+  amount      Decimal  @db.Decimal(10, 2)
+  category    String
+  createdBy   String?
+  createdAt   DateTime @default(now())
+}
+
+model Inventory {
+  id        String   @id @default(uuid())
+  productId String   @unique
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model StockMovement {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  type      String
+  quantity  Int
+  reason    String?
+  createdBy String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  details   String?  @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

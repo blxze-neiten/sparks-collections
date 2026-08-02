@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "pmneo.tsimporter",
+    "prisma.prisma",
+    "rangav.vscode-thunder-client"
+  ]
+}
